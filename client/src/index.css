@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #FAF6F0;
+    background-image:
+      radial-gradient(circle at 18% 12%, rgba(242, 169, 59, 0.11), transparent 38%),
+      radial-gradient(circle at 84% 18%, rgba(232, 106, 80, 0.09), transparent 36%),
+      radial-gradient(circle at 50% 90%, rgba(61, 139, 110, 0.08), transparent 45%);
+    min-height: 100vh;
+    color: #261F1D;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.paper-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E7DDD1;
+  box-shadow: 0 10px 30px -12px rgba(72, 49, 34, 0.10), 0 2px 6px -1px rgba(72, 49, 34, 0.04);
+}
+
+.paper-card-warm {
+  background-color: #FFFDF9;
+  border: 1px solid #E7DDD1;
+  box-shadow: 0 12px 32px -12px rgba(72, 49, 34, 0.12);
+}
+
+.parlor-pill {
+  border: 1px solid #E7DDD1;
+  background-color: #FFFDF9;
+}
