@@ -9,6 +9,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { room, isConnected, errorToast, clearError, leaveRoom } = useGameSocket();
   const [helpOpen, setHelpOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showWakeHint, setShowWakeHint] = useState(false);
+
+  React.useEffect(() => {
+    if (isConnected) {
+      setShowWakeHint(false);
+      return;
+    }
+    const id = setTimeout(() => setShowWakeHint(true), 2500);
+    return () => clearTimeout(id);
+  }, [isConnected]);
   const [muted, setMuted] = useState(() => {
     const initial = loadProfile().soundMuted;
     setSoundMuted(initial);
@@ -145,6 +155,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-8 pb-24 lg:pb-10">
+        {!isConnected && showWakeHint && (
+          <div className="mb-4 px-4 py-2.5 rounded-2xl bg-[#FDF3DC] border border-[#F2A93B]/40 text-xs font-semibold text-[#8E5B0B] text-center">
+            Waking up the game server — this can take ~30 seconds after inactivity. Hang tight!
+          </div>
+        )}
         {children}
       </main>
 

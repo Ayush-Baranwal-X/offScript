@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Off Script — A warm, cozy online multiplayer social deduction word game",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "workspaces": [
     "shared",
     "server",

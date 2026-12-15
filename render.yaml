@@ -3,9 +3,14 @@ services:
     name: off-script
     runtime: node
     plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22.x

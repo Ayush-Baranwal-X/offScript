@@ -564,6 +564,6 @@ setInterval(() => {
   roomManager.cleanupStaleRooms();
 }, 1000 * 60 * 15);
 
-server.listen(PORT, () => {
-  console.log(`Off Script server listening on http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Off Script server listening on http://0.0.0.0:${PORT}`);
 });
