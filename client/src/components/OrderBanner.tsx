@@ -74,24 +74,27 @@ export function OrderBanner({
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7E7068]">
           Speaking Order
         </span>
+        <span className="text-[11px] font-semibold text-[#8E8078]">
+          {orderedPlayers.length} speakers
+        </span>
       </div>
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+      <div className="flex flex-wrap items-center gap-2">
         {orderedPlayers.map((player, index) => {
           const isTurn = player.id === currentTurnPlayerId;
           const isMe = player.id === myPlayerId;
           return (
             <div
               key={player.id}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border shrink-0 transition ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition ${
                 isTurn
-                  ? 'bg-[#FDE8DF] border-[#E86A50] shadow-xs'
+                  ? 'bg-[#FDE8DF] border-[#E86A50] shadow-xs ring-2 ring-[#E86A50]/20'
                   : player.hasGivenClueThisRound
                     ? 'bg-[#F3FAF6] border-[#3D8B6E]/35'
                     : 'bg-white border-[#E7DDD1]'
               }`}
             >
               <span
-                className={`w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center ${
+                className={`w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${
                   isTurn
                     ? 'bg-[#E86A50] text-white'
                     : 'bg-[#F3ECE2] text-[#5C534E]'
@@ -99,7 +102,7 @@ export function OrderBanner({
               >
                 {index + 1}
               </span>
-              <span className="text-xs font-bold text-[#261F1D] whitespace-nowrap">
+              <span className="text-xs font-bold text-[#261F1D]">
                 {player.name}
                 {isMe && (
                   <span className="ml-1 text-[10px] font-extrabold text-[#E86A50]">

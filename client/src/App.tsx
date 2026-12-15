@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { Layout } from './components/Layout';
 import { SocketProvider, useGameSocket } from './context/SocketContext';
+import { initAudioGestureUnlock } from './utils/sound';
 import { GameOverPage } from './pages/GameOverPage';
 import { GamePlayPage } from './pages/GamePlayPage';
 import { HomePage } from './pages/HomePage';
@@ -29,6 +31,10 @@ function RoomRouter() {
 }
 
 export default function App() {
+  useEffect(() => {
+    return initAudioGestureUnlock();
+  }, []);
+
   return (
     <SocketProvider>
       <Layout>

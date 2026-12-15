@@ -6,9 +6,10 @@ interface TimerBarProps {
   phaseEndsAt: number | null;
   totalSec?: number;
   label?: string;
+  compact?: boolean;
 }
 
-export function TimerBar({ phaseEndsAt, totalSec, label }: TimerBarProps) {
+export function useCountdown(phaseEndsAt: number | null): number | null {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const lastTickRef = useRef<number | null>(null);
 
@@ -33,11 +34,17 @@ export function TimerBar({ phaseEndsAt, totalSec, label }: TimerBarProps) {
     return () => clearInterval(id);
   }, [phaseEndsAt]);
 
+  return secondsLeft;
+}
+
+export function TimerBar({ phaseEndsAt, totalSec, label, compact = false }: TimerBarProps) {
+  const secondsLeft = useCountdown(phaseEndsAt);
+
   if (phaseEndsAt === null || secondsLeft === null) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3ECE2] text-[#6B5F59] text-xs font-semibold">
+      <div className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#F3ECE2] text-[#6B5F59] text-xs font-bold shrink-0">
         <InfinityIcon className="w-3.5 h-3.5 text-[#3D8B6E]" />
-        <span>Free Play (No Timer)</span>
+        <span>{compact ? 'Untimed' : 'Free Play (No Timer)'}</span>
       </div>
     );
   }
@@ -48,10 +55,25 @@ export function TimerBar({ phaseEndsAt, totalSec, label }: TimerBarProps) {
       ? Math.max(0, Math.min(100, (secondsLeft / totalSec) * 100))
       : null;
 
-  return (
-    <div className="flex flex-col gap-1.5 min-w-[160px]">
+  if (compact) {
+    return (
       <div
-        className={`inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+        className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-extrabold transition-colors shrink-0 ${
+          urgent
+            ? 'bg-[#FDE8DF] text-[#C9482F] border border-[#E86A50]/40'
+            : 'bg-[#FDF3DC] text-[#8E5B0B] border border-[#F2A93B]/35'
+        }`}
+      >
+        <Clock className="w-3.5 h-3.5" />
+        <span className="tabular-nums">{secondsLeft}s</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 min-w-[150px]">
+      <div
+        className={`inline-flex items-center justify-between gap-2 h-8 px-3 rounded-full text-xs font-bold transition-colors ${
           urgent
             ? 'bg-[#FDE8DF] text-[#C9482F] border border-[#E86A50]/40'
             : 'bg-[#FDF3DC] text-[#8E5B0B] border border-[#F2A93B]/35'

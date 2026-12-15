@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, Copy, Check, LogOut, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
 import { useGameSocket } from '../context/SocketContext';
 import { loadProfile, saveProfile } from '../utils/storage';
-import { setSoundMuted } from '../utils/sound';
+import { setSoundMuted, soundFx } from '../utils/sound';
 import { HelpModal } from './HelpModal';
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -30,6 +30,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setMuted(next);
     setSoundMuted(next);
     saveProfile({ soundMuted: next });
+    if (!next) {
+      soundFx.unmutePing();
+    }
   };
 
   const copyInvite = async () => {

@@ -15,7 +15,7 @@ import { useGameSocket } from '../context/SocketContext';
 import { soundFx } from '../utils/sound';
 import { AvatarBadge } from '../components/AvatarBadge';
 import { OrderBanner } from '../components/OrderBanner';
-import { TimerBar } from '../components/TimerBar';
+import { TimerBar, useCountdown } from '../components/TimerBar';
 import { WordCard } from '../components/WordCard';
 
 const REACTION_EMOJIS = ['🤔', '👀', '✅', '😂', '🎭'];
@@ -96,11 +96,13 @@ export function GamePlayPage() {
   const handleClueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clueInput.trim()) return;
+    soundFx.tap();
     const res = await submitClue(clueInput);
     if (res.ok) setClueInput('');
   };
 
   const handleVoteSubmit = async (target: string) => {
+    soundFx.tap();
     setSelectedVote(target);
     await castVote(target);
   };
@@ -108,6 +110,7 @@ export function GamePlayPage() {
   const handleMrWhiteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!mrWhiteGuessInput.trim()) return;
+    soundFx.tap();
     const res = await submitMrWhiteGuess(mrWhiteGuessInput);
     if (res.ok) setMrWhiteGuessInput('');
   };
@@ -314,18 +317,37 @@ export function GamePlayPage() {
               <button
                 type="button"
                 onClick={() => handleVoteSubmit('SKIP')}
-                className={`w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-4 py-3.5 rounded-2xl border-2 text-sm font-bold transition cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-3 p-3.5 min-h-[56px] rounded-2xl border-2 text-left transition cursor-pointer ${
                   selectedVote === 'SKIP'
                     ? 'bg-[#E4F3EA] border-[#3D8B6E] text-[#286B51]'
-                    : 'bg-white border-[#E7DDD1] hover:bg-[#FAF6F0] text-[#4A403B]'
+                    : 'bg-white border-[#E7DDD1] hover:bg-[#FAF6F0] text-[#261F1D] active:scale-[0.99]'
                 }`}
               >
-                <span className="inline-flex items-center gap-2">
-                  <SkipForward className="w-4 h-4 shrink-0" />
-                  Skip Voting (Keep Everyone)
-                </span>
-                <span className="text-xs font-semibold opacity-80">
-                  Needs {skipMajorityNeeded}/{alivePlayers.length} majority
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 border-2 ${
+                      selectedVote === 'SKIP'
+                        ? 'bg-white border-[#3D8B6E] text-[#286B51]'
+                        : 'bg-[#F3ECE2] border-[#D8CBB8] text-[#5C534E]'
+                    }`}
+                  >
+                    <SkipForward className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm truncate">
+                      Skip Voting
+                    </div>
+                    <div className="text-[11px] text-[#6B5F59]">
+                      Keep everyone • needs {skipMajorityNeeded}/{alivePlayers.length} majority
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-xs font-extrabold shrink-0 ${
+                    selectedVote === 'SKIP' ? 'text-[#286B51]' : 'text-[#5C534E]'
+                  }`}
+                >
+                  {selectedVote === 'SKIP' ? 'Voted ✓' : 'Skip'}
                 </span>
               </button>
             </>
@@ -647,42 +669,65 @@ export function GamePlayPage() {
     </div>
   );
 
+  const secondsLeft = useCountdown(room?.phaseEndsAt ?? null);
+  const timerPct =
+    room?.phaseEndsAt && secondsLeft !== null && timerTotal > 0
+      ? Math.max(0, Math.min(100, (secondsLeft / timerTotal) * 100))
+      : null;
+
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Top Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="px-3 py-1 rounded-full bg-[#261F1D] text-white text-xs font-extrabold uppercase tracking-wider">
-            Round {room.round}
-          </span>
-          <span className="px-3 py-1 rounded-full bg-white border border-[#E7DDD1] text-xs font-bold text-[#5C534E]">
-            {alivePlayers.length} Alive
-          </span>
-          {!me.isAlive && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EFE8F6] text-[#5B3D78] text-xs font-bold">
-              <Ghost className="w-3.5 h-3.5" />
-              Spectating
+      {/* Unified Balanced Status Bar */}
+      <div className="paper-card rounded-2xl px-3.5 py-2.5 space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center h-8 px-3 rounded-full bg-[#261F1D] text-white text-xs font-extrabold uppercase tracking-wider">
+              Round {room.round}
             </span>
-          )}
+            <span className="inline-flex items-center h-8 px-3 rounded-full bg-[#FAF6F0] border border-[#E7DDD1] text-xs font-bold text-[#5C534E]">
+              {alivePlayers.length} Alive
+            </span>
+            {!me.isAlive && (
+              <span className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-[#EFE8F6] text-[#5B3D78] text-xs font-bold">
+                <Ghost className="w-3.5 h-3.5" />
+                Spectating
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <TimerBar
+              phaseEndsAt={room.phaseEndsAt}
+              totalSec={timerTotal}
+              compact
+            />
+            {isHost &&
+              (room.phase === 'DISCUSS' ||
+                room.phase === 'VOTE' ||
+                room.phase === 'ELIMINATION_REVEAL') && (
+                <button
+                  type="button"
+                  onClick={() => hostForceAdvance()}
+                  className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-[#FAF6F0] border border-[#E7DDD1] hover:bg-[#F3ECE2] text-xs font-bold text-[#5C534E] cursor-pointer"
+                  title="Host: Advance current phase"
+                >
+                  <FastForward className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Advance</span>
+                </button>
+              )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <TimerBar phaseEndsAt={room.phaseEndsAt} totalSec={timerTotal} />
-          {isHost &&
-            (room.phase === 'DISCUSS' ||
-              room.phase === 'VOTE' ||
-              room.phase === 'ELIMINATION_REVEAL') && (
-              <button
-                type="button"
-                onClick={() => hostForceAdvance()}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-[#E7DDD1] hover:bg-[#F3ECE2] text-xs font-bold text-[#5C534E] cursor-pointer"
-                title="Host: Advance current phase"
-              >
-                <FastForward className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Advance</span>
-              </button>
-            )}
-        </div>
+        {timerPct !== null && (
+          <div className="h-1.5 w-full rounded-full bg-[#EFE6DA] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                (secondsLeft ?? 99) <= 7 ? 'bg-[#E86A50]' : 'bg-[#F2A93B]'
+              }`}
+              style={{ width: `${timerPct}%` }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Private Word Reminder + Speaking Order */}
@@ -704,7 +749,9 @@ export function GamePlayPage() {
       {room.lastVoteSummary && room.phase === 'CLUE_TURN' && (
         <div className="px-4 py-3 rounded-2xl bg-[#FDF3DC]/80 border border-[#F2A93B]/35 text-xs font-semibold text-[#6E4709]">
           {room.lastVoteSummary.wasSkipped
-            ? `Last round: Majority voted to skip (${room.lastVoteSummary.skipCount}/${room.lastVoteSummary.aliveCountAtVote}).`
+            ? room.lastVoteSummary.skipCount === 0
+              ? 'Last round: Voting timed out with no votes — nobody was eliminated.'
+              : `Last round: Majority voted to skip (${room.lastVoteSummary.skipCount}/${room.lastVoteSummary.aliveCountAtVote}).`
             : room.lastVoteSummary.wasTie
               ? 'Last round: Vote ended in a tie — nobody was eliminated.'
               : `Last round: ${

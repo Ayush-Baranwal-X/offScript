@@ -1,9 +1,65 @@
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, RefreshCw, Trophy } from 'lucide-react';
+import { ArrowLeft, Crown, RefreshCw, Trophy } from 'lucide-react';
+import type { PublicPlayer } from '@off-script/shared';
 import { useGameSocket } from '../context/SocketContext';
 import { soundFx } from '../utils/sound';
 import { recordGameOutcome } from '../utils/storage';
 import { AvatarBadge } from '../components/AvatarBadge';
+
+function CastPlayerRow({
+  player,
+  isWinner,
+}: {
+  player: PublicPlayer;
+  isWinner: boolean;
+}) {
+  const roleLabel = player.revealedRole?.replace('_', ' ') ?? 'Player';
+  const roleBadgeClass =
+    player.revealedRole === 'CIVILIAN'
+      ? 'bg-[#E4F3EA] text-[#286B51]'
+      : player.revealedRole === 'UNDERCOVER'
+        ? 'bg-[#FDE8DF] text-[#B8432B]'
+        : 'bg-[#EFE8F6] text-[#5B3D78]';
+
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition ${
+        isWinner
+          ? 'bg-[#FFFDF4] border-[#F2A93B]/60 shadow-2xs'
+          : 'bg-[#FAF6F0]/75 border-[#EFE6DA]'
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <AvatarBadge
+          avatarId={player.avatar}
+          size="sm"
+          isHost={player.isHost}
+          isAlive={player.isAlive}
+        />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <p className="font-bold text-sm text-[#261F1D] truncate">
+              {player.name}
+            </p>
+            {isWinner && (
+              <Crown className="w-3.5 h-3.5 text-[#E39D2D] shrink-0" />
+            )}
+          </div>
+          <p className="text-xs text-[#6B5F59] truncate">
+            {player.revealedWord ?? 'No Word'}
+            {!player.isAlive && ' • Eliminated'}
+          </p>
+        </div>
+      </div>
+
+      <span
+        className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 ${roleBadgeClass}`}
+      >
+        {roleLabel}
+      </span>
+    </div>
+  );
+}
 
 export function GameOverPage() {
   const { room, startGame, returnToLobby } = useGameSocket();
@@ -25,8 +81,18 @@ export function GameOverPage() {
 
   const me = room.players.find((p) => p.id === room.myPlayerId);
   const isHost = Boolean(me?.isHost);
-  const { winner, reason, civilianWord, undercoverWord, mrWhiteGuess } =
-    room.gameOver;
+  const {
+    winner,
+    reason,
+    winningPlayerIds,
+    civilianWord,
+    undercoverWord,
+    mrWhiteGuess,
+  } = room.gameOver;
+
+  const winnersSet = new Set(winningPlayerIds);
+  const winners = room.players.filter((p) => winnersSet.has(p.id));
+  const others = room.players.filter((p) => !winnersSet.has(p.id));
 
   const bannerStyle =
     winner === 'CIVILIAN'
@@ -43,96 +109,84 @@ export function GameOverPage() {
         : 'Mr. White Wins!';
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
       {/* Winner Card */}
       <section
-        className={`rounded-3xl border-2 bg-gradient-to-br p-6 sm:p-8 text-center space-y-4 shadow-sm ${bannerStyle}`}
+        className={`rounded-3xl border-2 bg-gradient-to-br p-5 sm:p-8 text-center space-y-4 shadow-sm ${bannerStyle}`}
       >
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-white/85 flex items-center justify-center shadow-xs">
-          <Trophy className="w-8 h-8 text-[#F2A93B]" />
+        <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-white/90 flex items-center justify-center shadow-xs">
+          <Trophy className="w-7 h-7 sm:w-8 sm:h-8 text-[#F2A93B]" />
         </div>
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
             {winnerTitle}
           </h1>
-          <p className="text-sm sm:text-base font-medium mt-1.5 opacity-90">
+          <p className="text-sm sm:text-base font-medium opacity-90 max-w-md mx-auto">
             {reason}
           </p>
           {mrWhiteGuess && (
-            <p className="text-xs font-bold mt-2 opacity-80">
+            <p className="text-xs font-bold pt-1 opacity-85">
               Winning guess: “{mrWhiteGuess}”
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <div className="px-4 py-2.5 rounded-2xl bg-white/90 border border-white text-left">
+        {/* Symmetrical 2-Column Secret Words Reveal */}
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-md mx-auto pt-1">
+          <div className="p-3 sm:p-3.5 rounded-2xl bg-white/90 border border-white text-left min-w-0">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#286B51]">
               Civilians’ Word
             </div>
-            <div className="font-display text-xl font-bold text-[#261F1D]">
+            <div className="font-display text-lg sm:text-xl font-bold text-[#261F1D] truncate mt-0.5">
               {civilianWord}
             </div>
           </div>
-          <div className="px-4 py-2.5 rounded-2xl bg-white/90 border border-white text-left">
+          <div className="p-3 sm:p-3.5 rounded-2xl bg-white/90 border border-white text-left min-w-0">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#B8432B]">
               Undercovers’ Word
             </div>
-            <div className="font-display text-xl font-bold text-[#261F1D]">
+            <div className="font-display text-lg sm:text-xl font-bold text-[#261F1D] truncate mt-0.5">
               {undercoverWord}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Full Cast Reveal */}
-      <section className="paper-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <h2 className="font-display text-xl font-bold text-[#261F1D]">
-          The Full Cast
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {room.players.map((p) => {
-            const isWinner = room.gameOver?.winningPlayerIds.includes(p.id);
-            return (
-              <div
-                key={p.id}
-                className={`flex items-center justify-between p-3.5 rounded-2xl border ${
-                  isWinner
-                    ? 'bg-[#FFFDF6] border-[#F2A93B]/50'
-                    : 'bg-[#FAF6F0]/60 border-[#EFE6DA]'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <AvatarBadge
-                    avatarId={p.avatar}
-                    size="sm"
-                    isHost={p.isHost}
-                  />
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm text-[#261F1D] truncate">
-                      {p.name}
-                      {isWinner && <span className="ml-1.5">🏆</span>}
-                    </p>
-                    <p className="text-xs text-[#6B5F59]">
-                      {p.revealedWord ?? 'No Word'}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 ${
-                    p.revealedRole === 'CIVILIAN'
-                      ? 'bg-[#E4F3EA] text-[#286B51]'
-                      : p.revealedRole === 'UNDERCOVER'
-                        ? 'bg-[#FDE8DF] text-[#B8432B]'
-                        : 'bg-[#EFE8F6] text-[#5B3D78]'
-                  }`}
-                >
-                  {p.revealedRole?.replace('_', ' ')}
-                </span>
-              </div>
-            );
-          })}
+      {/* Organized Winners & Others Reveal */}
+      <section className="paper-card rounded-3xl p-4 sm:p-6 space-y-5">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#261F1D] flex items-center gap-2">
+              <span>🏆 Winners</span>
+            </h2>
+            <span className="text-xs font-bold text-[#8E5B0B] bg-[#FDF3DC] px-2.5 py-0.5 rounded-full">
+              {winners.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {winners.map((p) => (
+              <CastPlayerRow key={p.id} player={p} isWinner />
+            ))}
+          </div>
         </div>
+
+        {others.length > 0 && (
+          <div className="space-y-2.5 pt-3 border-t border-[#EFE6DA]">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#7E7068]">
+                Other Players
+              </h3>
+              <span className="text-xs font-bold text-[#7E7068]">
+                {others.length}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {others.map((p) => (
+                <CastPlayerRow key={p.id} player={p} isWinner={false} />
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Actions */}
